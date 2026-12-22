@@ -138,7 +138,7 @@ def header() -> str:
 
     # words
     o.append(text("XJIV", 52, 172, 190, GREEN, extra='filter="url(#glow)"'))
-    o.append(text("FREE WINDOWS TOOLS FOR GAMERS", 58, 222, 44))
+    o.append(text("FREE WINDOWS TOOLS FOR EVERYONE", 58, 222, 44))
     y = 272
     for key, val in (("ADS", "NONE"), ("TELEMETRY", "NONE"), ("PRICE", "FREE"), ("SOURCE", "OPEN, READ EVERY LINE")):
         x0, x1 = 58 + width(f"XV> {key} ", 30), 330
@@ -149,7 +149,7 @@ def header() -> str:
     o.append(text("XV>", 58, y + 2, 30, DIM))
     o.append(f'<rect class="cur" x="104" y="{y - 18}" width="14" height="22" fill="{INK}"/>')
     o.append(frame(w, h))
-    return svg(w, h, "XJIV: free Windows tools for gamers. No ads, no telemetry, open source.", css, "".join(o))
+    return svg(w, h, "XJIV: free Windows tools for everyone. No ads, no telemetry, open source.", css, "".join(o))
 
 
 # ---------------------------------------------------------------- the cards
@@ -228,14 +228,14 @@ def art(kind: str, x: float, y: float) -> str:
 
 
 CARDS = [  # file, name, two short lines, picture
-    ("xv-toolkit", "XV TOOLKIT", ("Five gaming tools in", "one window + Game mode"), "toolkit"),
+    ("xv-toolkit", "XV TOOLKIT", ("Five small tools,", "one window, one download"), "toolkit"),
     ("blackbox", "BLACKBOX", ("What changed on my PC?", "Read-only recorder"), "blackbox"),
-    ("crosshair", "CROSSHAIR", ("A light crosshair", "overlay for any game"), "crosshair"),
+    ("crosshair", "CROSSHAIR", ("A light crosshair for the", "middle of your screen"), "crosshair"),
     ("saturation", "SATURATION", ("More colour, past the", "normal 100% limit"), "saturation"),
-    ("game-profile", "GAME PROFILE", ("Sets up each game and", "puts things back after"), "profile"),
+    ("game-profile", "GAME PROFILE", ("PC settings per game,", "put back when it closes"), "profile"),
     ("ping-check", "PING CHECK", ("Is the lag Wi-Fi, your", "internet or the server?"), "ping"),
     ("cache-cleaner", "CACHE CLEANER", ("Frees disk space safely,", "shows sizes first"), "cache"),
-    ("game-booster", "GAME BOOSTER", ("One file. Frees up your", "PC while you play"), "booster"),
+    ("game-booster", "GAME BOOSTER", ("Frees up your PC, then", "puts the settings back"), "booster"),
     ("windows-debloat", "WINDOWS DEBLOAT", ("Removes Windows bloat.", "Every change has undo"), "debloat"),
     ("browserai-guard", "BROWSERAI GUARD", ("Stops hidden multi-GB AI", "downloads in Chrome"), "shield"),
     ("tripsnare", "TRIPSNARE", ("Safety checks for AI", "coding agents"), "tripsnare"),
