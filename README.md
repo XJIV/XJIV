@@ -11,6 +11,12 @@ I make small, honest Windows tools for everyone. Each one does one job and tells
   <a href="https://github.com/XJIV/Blackbox"><img src="assets/blackbox.svg" width="415" alt="Blackbox: what changed on my PC? A read-only recorder"></a>
 </div>
 
+### Is my PC hacked?
+
+<div align="center">
+  <a href="https://github.com/XJIV/ProcEYE"><img src="assets/proceye.svg" width="415" alt="ProcEYE: is my PC hacked, and who is using my mic? A read-only check"></a>
+</div>
+
 ### Screen and internet
 
 <div align="center">

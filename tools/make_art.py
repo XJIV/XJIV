@@ -236,6 +236,101 @@ def art(kind: str, x: float, y: float) -> str:
     return "".join(o)
 
 
+# ---------------------------------------------------------------- the ProcEYE eye, drawn with characters
+def _hash(x: int, y: int) -> float:
+    h = (x * 374761393 + y * 668265263) & 0xffffffff
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xffffffff
+    return (h ^ (h >> 16)) / 4294967296
+
+
+def _step(a: float, b: float, x: float) -> float:
+    x = min(1.0, max(0.0, (x - a) / (b - a)))
+    return x * x * (3 - 2 * x)
+
+
+def _noise(x: float, y: float) -> float:
+    i, j = math.floor(x), math.floor(y)
+    f, g = _step(0, 1, x - i), _step(0, 1, y - j)
+    return ((_hash(i, j) * (1 - f) + _hash(i + 1, j) * f) * (1 - g)
+            + (_hash(i, j + 1) * (1 - f) + _hash(i + 1, j + 1) * f) * g)
+
+
+def eye(w: int, h: int, cx: float, cy: float, size: float, gx: float, gy: float) -> str:
+    """The living eye of ProcEYE as one still, looking towards the words. A light walks round the iris."""
+    ramp, cw, ch = " .':;!i|l1I$%#@", 5.0, 7.4
+    cyaw, syaw, cp, sp = math.cos(gx), math.sin(gx), math.cos(gy), math.sin(gy)
+    g, r = (syaw * cp, sp, cyaw * cp), (cyaw, 0.0, -syaw)
+    up = (g[1] * r[2] - g[2] * r[1], g[2] * r[0] - g[0] * r[2], g[0] * r[1] - g[1] * r[0])
+    groups: dict[tuple[str, int], list[str]] = {}
+    used: set[int] = set()
+
+    def put(c: int, row: int, b: float, col: str, part: int = -1) -> None:
+        if b < .05 or not (15 <= c * cw <= w - 20 and 14 <= row * ch <= h - 21):      # inside the frame
+            return
+        k = max(1, min(len(ramp) - 1, round(b * (len(ramp) - 1))))
+        used.add(k)
+        groups.setdefault((col, part), []).append(f'<use href="#e{k}" x="{c * cw:g}" y="{row * ch:g}"/>')
+
+    for row in range(math.ceil(h / ch)):
+        for c in range(math.ceil(w / cw)):
+            u = ((c + .5) * cw - cx) / size
+            v = ((row + .5) * ch - cy) / size + u * .09
+            e, h1 = 1 - u * u, _hash(c, row)
+            uu = e ** .72 if e > 0 else 0
+            top, bot = -.55 * uu, .38 * (e ** .85 if e > 0 else 0)
+            if e > 0 and top < v < bot:
+                nx, ny = u / 1.06, v / 1.06
+                q = 1 - nx * nx - ny * ny
+                if q <= 0:
+                    continue
+                nz = math.sqrt(q)
+                lx, ly = nx * r[0] + nz * r[2], nx * up[0] + ny * up[1] + nz * up[2]
+                a = math.acos(max(-1, min(1, nx * g[0] + ny * g[1] + nz * g[2])))
+                th = math.atan2(ly, lx)
+                shade, edge = min(1, (v - top) / .13) * .55 + .45, _step(0, .35, uu)
+                if math.hypot(u - gx * .75 + .09, v - gy * .75 + .09) < .062:
+                    put(c, row, .95, HOT)
+                elif a < .2:
+                    continue
+                elif a < .485:
+                    f = (a - .2) / .285
+                    n = _noise((th + 4) * 7.5, f * 1.6 + 5)
+                    spoke = abs(math.cos(th * 8 + (n - .5) * .7)) ** (1 + f * 3)
+                    if a <= .455:
+                        b = .95 if f < .1 else .42 + .55 * spoke + .08 * n
+                        put(c, row, b * shade, "#9ff5d4" if f < .1 else INK if spoke > .42 else DIM,
+                            int((th + math.pi) / (2 * math.pi) * 12) % 12)
+                elif a >= .515:
+                    light = max(0, nx * -.25 + ny * -.35 + nz * .95)
+                    vein, side = _noise(u * 9 + 20, v * 26 + _noise(u * 5, v * 5) * 6), _step(.5, 1, abs(u))
+                    b = (light * .78 + .12) * shade * (.45 + .55 * edge) + (h1 - .5) * .14
+                    if vein > .66 - side * .18 and side > .25:
+                        put(c, row, b * .95, RED if h1 > .45 else "#97202f")
+                    else:
+                        put(c, row, b, "#e2fff4" if b > .7 else "#9ff5d4" if b > .5 else DIM if b > .32 else "#23664f")
+                continue
+            above, below = (top - v, v - bot) if e > 0 else (1, 1)
+            strand = (u - above * u * .9) * 42
+            if e > 0 and 0 <= above < .022 + .02 * uu:
+                put(c, row, .95, INK)
+            elif e > 0 and 0 < above < .17 * uu * (.6 + .8 * _hash(math.floor(strand), 9)) and abs(math.fmod(strand, 1)) < .38:
+                put(c, row, .75 - above * 2, DIM)
+            elif e > 0 and 0 < below < .014 and h1 > .35:
+                put(c, row, .55, DIM)
+            else:
+                n = _noise(u * 5 + 3, v * 8 + 9) * .62 + _noise(u * 15 + 40, v * 24) * .38
+                n += _step(1.35, .35, math.hypot(u * .82, v * 1.15)) * .13
+                if n > .655:
+                    put(c, row, min(.95, .25 + (n - .655) * 4.2) * .8, "#23664f")
+    defs = "".join(text(ramp[k], 0, 6.2, 8, "", MONO).replace('fill=""  ', f'id="e{k}" stroke-width=".55" ') for k in sorted(used))
+    body = "".join(f'<g fill="{col}" stroke="{col}"' + (f' class="p" style="animation-duration:6s;animation-delay:-{part / 2:g}s"' if part >= 0 else "")
+                   + f'>{"".join(cells)}</g>' for (col, part), cells in groups.items())
+    return (f'<defs>{defs}<linearGradient id="em"><stop offset=".3" stop-color="#fff" stop-opacity=".1"/>'
+            '<stop offset=".58" stop-color="#fff" stop-opacity=".6"/><stop offset=".7" stop-color="#fff"/></linearGradient>'
+            f'<mask id="emask" maskUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}">'
+            f'<rect width="{w}" height="{h}" fill="url(#em)"/></mask></defs><g mask="url(#emask)" opacity=".85">{body}</g>')
+
+
 CARDS = [  # file, name, two short lines, picture
     ("xv-toolkit", "XV TOOLKIT", ("Five small tools,", "one window, one download"), "toolkit"),
     ("blackbox", "BLACKBOX", ("What changed on my PC?", "Read-only recorder"), "blackbox"),
@@ -248,6 +343,7 @@ CARDS = [  # file, name, two short lines, picture
     ("windows-debloat", "WINDOWS DEBLOAT", ("Removes Windows bloat.", "Every change has undo"), "debloat"),
     ("browserai-guard", "BROWSERAI GUARD", ("Stops hidden multi-GB AI", "downloads in Chrome"), "shield"),
     ("tripsnare", "TRIPSNARE", ("Safety checks for AI", "coding agents"), "tripsnare"),
+    ("proceye", "ProcEYE", ("Is my PC hacked?", "Who uses my mic?"), "eye"),
 ]
 
 
@@ -255,11 +351,12 @@ def card(name: str, lines: tuple[str, str], kind: str, seed: int) -> str:
     w, h = 600, 190
     o = [f'<rect width="{w}" height="{h}" fill="{BG}"/>',
          f'<ellipse cx="{w - 95}" cy="95" rx="250" ry="150" fill="url(#neb)"/>', glyphs(w, h, 9, seed, (20, 0, 430, 190)),
+         eye(w, h, 436, 104, 166, -.13, .02) if kind == "eye" else "",      # behind the words
          text(name, 34, 72, 56, INK, extra='filter="url(#glow)"')]
     for i, line in enumerate(lines):
         o.append(text(line, 36, 114 + i * 31, 22, "#a9d9c4", MONO))
-    o += [art(kind, w - 160, 30), frame(w, h)]
-    return svg(w, h, f"{name.title()}: {lines[0]} {lines[1]}", ART_CSS, "".join(o))
+    o += ["" if kind == "eye" else art(kind, w - 160, 30), frame(w, h)]
+    return svg(w, h, f"{name if kind == 'eye' else name.title()}: {lines[0]} {lines[1]}", ART_CSS, "".join(o))
 
 
 def main() -> None:
