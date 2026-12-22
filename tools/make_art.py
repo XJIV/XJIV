@@ -13,9 +13,12 @@ import argparse
 import math
 import os
 import random
+import sys
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import living  # noqa: E402
 from PySide6.QtGui import QFont, QFontDatabase, QFontMetricsF, QGuiApplication, QPainterPath  # noqa: E402
 
 BG, INK, DIM, LINE, GREEN, RED, HOT = "#010302", "#5fe6b0", "#3aa57e", "#1c5a45", "#4DA843", "#ff2a40", "#d6ffee"
@@ -331,6 +334,54 @@ def eye(w: int, h: int, cx: float, cy: float, size: float, gx: float, gy: float)
             f'<rect width="{w}" height="{h}" fill="url(#em)"/></mask></defs><g mask="url(#emask)" opacity=".85">{body}</g>')
 
 
+FADE = ('<linearGradient id="em"><stop offset=".44" stop-color="#fff" stop-opacity=".08"/>'
+        '<stop offset=".64" stop-color="#fff" stop-opacity=".5"/><stop offset=".78" stop-color="#fff"/></linearGradient>'
+        '<mask id="emask" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="190">'
+        '<rect width="600" height="190" fill="url(#em)"/></mask>')
+
+
+def picture(kind: str) -> tuple[str, str]:
+    """The program's own living picture, moving. Returns CSS and SVG.
+
+    A letter that stays the same for some frames is drawn once and shown for that long. Without
+    motion only the first frame is there.
+    """
+    ramp = " .':;!i|l1I$%#@"
+    cols = ("#16392c", "#23664f", DIM, INK, "#9ff5d4", "#e2fff4")
+    used, css, out = set(), {}, []
+    for sec, frames in living.PICTURES[kind]():
+        n, groups = len(frames), {}
+        look = [{k: min(14, round(b * 14)) for k, b in f.items() if b >= .05} for f in frames]
+        for place in sorted(set().union(*look)):
+            line = [f.get(place, 0) for f in look]
+            starts = [i for i in range(n) if line[i] != line[i - 1]] or [0]
+            for j, a in enumerate(starts):
+                size = (starts[(j + 1) % len(starts)] - a) % n or n
+                if line[a]:
+                    groups.setdefault((a, size), {}).setdefault(line[a], []).append(place)
+        for (a, size), by in sorted(groups.items()):
+            style = ""
+            if size < n:
+                css[f"k{size}_{n}"] = f"@keyframes k{size}_{n}{{0%{{opacity:1}}{100 * size / n:.4g}%,100%{{opacity:0}}}}"
+                first = a == 0 or a + size > n
+                style = (f' style="opacity:{int(first)};animation:k{size}_{n} {sec * n:g}s step-end '
+                         f'{(a - n) * sec if a else 0:.4g}s infinite"')
+            body = []
+            for k, places in sorted(by.items()):
+                used.add(k)
+                col = cols[min(5, k * 6 // 15)]
+                body.append(f'<g fill="{col}" stroke="{col}">' + "".join(
+                    f'<use href="#e{k}" x="{c * living.CW:g}" y="{r_ * living.CH:g}"/>' for c, r_ in places) + "</g>")
+            out.append(f"<g{style}>{''.join(body)}</g>")
+    defs = "".join(text(ramp[k], 0, 5, 7, "", MONO).replace('fill=""  ', f'id="e{k}" stroke-width=".5" ') for k in sorted(used))
+    return "".join(css.values()), f'<defs>{defs}{FADE}</defs><g mask="url(#emask)" opacity=".85">{"".join(out)}</g>'
+
+
+def big(kind: str) -> str:
+    """The moving sign of a tool without a living picture: large and faded, behind the words."""
+    return f'<defs>{FADE}</defs><g mask="url(#emask)" opacity=".62"><g transform="translate(396 1) scale(1.45)">{art(kind, 0, 0)}</g></g>'
+
+
 CARDS = [  # file, name, two short lines, picture
     ("xv-toolkit", "XV TOOLKIT", ("Five small tools,", "one window, one download"), "toolkit"),
     ("blackbox", "BLACKBOX", ("What changed on my PC?", "Read-only recorder"), "blackbox"),
@@ -349,14 +400,21 @@ CARDS = [  # file, name, two short lines, picture
 
 def card(name: str, lines: tuple[str, str], kind: str, seed: int) -> str:
     w, h = 600, 190
+    css, back = "", ""
+    if kind == "eye":
+        back = eye(w, h, 436, 104, 166, -.13, .02)
+    elif kind in living.PICTURES:
+        css, back = picture(kind)
+    else:
+        back = big(kind)
     o = [f'<rect width="{w}" height="{h}" fill="{BG}"/>',
          f'<ellipse cx="{w - 95}" cy="95" rx="250" ry="150" fill="url(#neb)"/>', glyphs(w, h, 9, seed, (20, 0, 430, 190)),
-         eye(w, h, 436, 104, 166, -.13, .02) if kind == "eye" else "",      # behind the words
+         back,                                                               # behind the words
          text(name, 34, 72, 56, INK, extra='filter="url(#glow)"')]
     for i, line in enumerate(lines):
         o.append(text(line, 36, 114 + i * 31, 22, "#a9d9c4", MONO))
-    o += ["" if kind == "eye" else art(kind, w - 160, 30), frame(w, h)]
-    return svg(w, h, f"{name if kind == 'eye' else name.title()}: {lines[0]} {lines[1]}", ART_CSS, "".join(o))
+    o.append(frame(w, h))
+    return svg(w, h, f"{name if kind == 'eye' else name.title()}: {lines[0]} {lines[1]}", ART_CSS + css, "".join(o))
 
 
 def main() -> None:
