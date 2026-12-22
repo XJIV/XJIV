@@ -20,6 +20,7 @@ from PySide6.QtGui import QFont, QFontDatabase, QFontMetricsF, QGuiApplication, 
 
 BG, INK, DIM, LINE, GREEN, RED, HOT = "#010302", "#5fe6b0", "#3aa57e", "#1c5a45", "#4DA843", "#ff2a40", "#d6ffee"
 OUT = Path(__file__).resolve().parent.parent / "assets"
+FACE = Path(__file__).resolve().parent / "face.svgpart"      # the picture's characters as outlines
 VT, MONO = "VT323", "IBM Plex Mono"
 
 
@@ -109,6 +110,14 @@ def header() -> str:
     o = [f'<rect width="{w}" height="{h}" fill="{BG}"/>',
          '<ellipse class="n1" cx="250" cy="110" rx="430" ry="260" fill="url(#neb)"/>',
          '<ellipse class="n2" cx="820" cy="330" rx="520" ry="270" fill="url(#neb2)"/>', glyphs(w, h, 34, 7, (30, 40, 640, 420))]
+
+    # the profile picture, faint behind the words and faded out at its edges
+    o.append('<defs><radialGradient id="fm"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff" '
+             'stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+             '<mask id="fmask" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="430">'
+             '<ellipse cx="520" cy="215" rx="300" ry="250" fill="url(#fm)"/></mask></defs>'
+             '<g mask="url(#fmask)" opacity=".5"><g transform="translate(200 -52) scale(.5717)">'
+             + FACE.read_text(encoding="utf-8").strip() + "</g></g>")
 
     # radar: rings, spokes, sweep (a fan of thin slices that fade out), blips
     for k in range(1, 6):
