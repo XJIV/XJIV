@@ -325,8 +325,8 @@ def eye(w: int, h: int, cx: float, cy: float, size: float, gx: float, gy: float)
     defs = "".join(text(ramp[k], 0, 6.2, 8, "", MONO).replace('fill=""  ', f'id="e{k}" stroke-width=".55" ') for k in sorted(used))
     body = "".join(f'<g fill="{col}" stroke="{col}"' + (f' class="p" style="animation-duration:6s;animation-delay:-{part / 2:g}s"' if part >= 0 else "")
                    + f'>{"".join(cells)}</g>' for (col, part), cells in groups.items())
-    return (f'<defs>{defs}<linearGradient id="em"><stop offset=".3" stop-color="#fff" stop-opacity=".1"/>'
-            '<stop offset=".58" stop-color="#fff" stop-opacity=".6"/><stop offset=".7" stop-color="#fff"/></linearGradient>'
+    return (f'<defs>{defs}<linearGradient id="em"><stop offset=".42" stop-color="#fff" stop-opacity=".08"/>'
+            '<stop offset=".64" stop-color="#fff" stop-opacity=".55"/><stop offset=".76" stop-color="#fff"/></linearGradient>'
             f'<mask id="emask" maskUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{h}">'
             f'<rect width="{w}" height="{h}" fill="url(#em)"/></mask></defs><g mask="url(#emask)" opacity=".85">{body}</g>')
 
@@ -343,7 +343,7 @@ CARDS = [  # file, name, two short lines, picture
     ("windows-debloat", "WINDOWS DEBLOAT", ("Removes Windows bloat.", "Every change has undo"), "debloat"),
     ("browserai-guard", "BROWSERAI GUARD", ("Stops hidden multi-GB AI", "downloads in Chrome"), "shield"),
     ("tripsnare", "TRIPSNARE", ("Safety checks for AI", "coding agents"), "tripsnare"),
-    ("proceye", "ProcEYE", ("Is my PC hacked?", "Who uses my mic?"), "eye"),
+    ("proceye", "ProcEYE", ("Downloaded free RAM?", "See who moved in."), "eye"),
 ]
 
 

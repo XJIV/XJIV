@@ -11,10 +11,10 @@ I make small, honest Windows tools for everyone. Each one does one job and tells
   <a href="https://github.com/XJIV/Blackbox"><img src="assets/blackbox.svg" width="415" alt="Blackbox: what changed on my PC? A read-only recorder"></a>
 </div>
 
-### Is my PC hacked?
+### Am I ratted?
 
 <div align="center">
-  <a href="https://github.com/XJIV/ProcEYE"><img src="assets/proceye.svg" width="415" alt="ProcEYE: is my PC hacked, and who is using my mic? A read-only check"></a>
+  <a href="https://github.com/XJIV/ProcEYE"><img src="assets/proceye.svg" width="415" alt="ProcEYE: downloaded free RAM? See what runs on your PC, live, with red flags. Read-only"></a>
 </div>
 
 ### Screen and internet
